@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magical Sign Recognizer 💖</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #fff0f3;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #4a4a4a;
+        }
+
+        h1 {
+            color: #ff4d6d;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+
+        #webcam-container {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(255, 77, 109, 0.2);
+            border: 4px solid white;
+            background: #eee;
+        }
+
+        /* Flips the webcam so it acts like a mirror */
+        #webcam-container canvas {
+            transform: scaleX(-1);
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        #message-box {
+            margin-top: 25px;
+            padding: 20px;
+            width: 85%;
+            max-width: 320px;
+            min-height: 80px;
+            background: white;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .loading {
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Show me a sign... 🕵️‍♀️✨</h1>
+    
+    <div id="webcam-container"></div>
+    
+    <div id="message-box" class="loading">
+        Gather magic... Please allow camera access.
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+    <script type="text/javascript">
+        // 🛑 PASTE YOUR TEACHABLE MACHINE LINK HERE 🛑
+        const URL = "https://teachablemachine.withgoogle.com/models/K0LzXbkwz/";
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            // Load the machine learning model
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Setup the webcam specifically optimized for mobile browsers
+            const flip = true; 
+            webcam = new tmImage.Webcam(280, 280, flip); 
+            await webcam.setup({ facingMode: "user" }); 
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            // Append webcam canvas to webpage
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+            document.getElementById("message-box").innerHTML = "Waiting for your sign! 👀";
+            document.getElementById("message-box").classList.remove("loading");
+        }
+
+        async function loop() {
+            webcam.update(); 
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            let highestPrediction = { className: "", probability: 0 };
+            
+            // Find which hand sign has the highest confidence match
+            for (let i = 0; i < maxPredictions; i++) {
+                if (prediction[i].probability > highestPrediction.probability) {
+                    highestPrediction = prediction[i];
+                }
+            }
+
+            // Trigger sweet actions if the match is above 85% confident
+            const messageBox = document.getElementById("message-box");
+            if (highestPrediction.probability > 0.85) {
+                
+                // Match these names EXACTLY to your Teachable Machine class labels!
+                if (highestPrediction.className === "Heart") {
+                    messageBox.innerHTML = "I love you too! 🥰❤️ (Sending a digital hug!)";
+                    messageBox.style.backgroundColor = "#ffb3c1";
+                    messageBox.style.color = "#ff4d6d";
+                } 
+                else if (highestPrediction.className === "Peace") {
+                    messageBox.innerHTML = "Peace out! ✌️ You look incredibly gorgeous today btw.";
+                    messageBox.style.backgroundColor = "#e8f5e9";
+                    messageBox.style.color = "#2e7d32";
+                } 
+                else {
+                    // This is the "Idle" state
+                    messageBox.innerHTML = "Show me a secret gesture... 🤫";
+                    messageBox.style.backgroundColor = "white";
+                    messageBox.style.color = "#4a4a4a";
+                }
+            }
+        }
+
+        // Start the application automatically
+        init();
+    </script>
+</body>
+</html>
